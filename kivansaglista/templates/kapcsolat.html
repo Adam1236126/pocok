@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Kapcsolat – Pocok Tech & Média{% endblock %}
+{% block content %}
+  <div class="grid-2">
+    <section class="card">
+      <h1 style="margin-top:0;">Kapcsolat</h1>
+      <p>
+        Kérdésed van egy cikkel, a szerver működésével, esetleg együttműködéssel vagy hibabejelentéssel kapcsolatban? Írj közvetlenül emailben vagy használd a mellette lévő űrlapot.
+      </p>
+      <div style="margin-top:18px; padding:14px; background:var(--card-2); border:1px solid var(--border); border-radius:8px;">
+        <div class="muted" style="font-size:0.82rem;">Email-cím</div>
+        <div style="font-size:1.05rem; font-weight:600; margin-top:2px;">
+          <a href="mailto:media@pocok.tech">media@pocok.tech</a>
+        </div>
+        <div class="muted" style="font-size:0.82rem; margin-top:12px;">Válaszidő</div>
+        <div>Általában 24–48 órán belül válaszolok.</div>
+      </div>
+      <p class="muted" style="margin-top:16px; font-size:0.85rem;">
+        Film-, sorozat- vagy játékkéréseket inkább a <a href="/kivansag/">Kívánságlista</a> oldalon küldj be, hogy nyomon követhető maradjon a státuszuk.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0;">Üzenet küldése</h2>
+      <form id="contactForm">
+        <div class="field">
+          <label for="c_name">Neved *</label>
+          <input id="c_name" required maxlength="80" placeholder="Teljes név vagy becenév">
+        </div>
+        <div class="field">
+          <label for="c_email">Email-címed *</label>
+          <input id="c_email" type="email" required maxlength="120" placeholder="nev@pelda.hu">
+        </div>
+        <div class="field">
+          <label for="c_subject">Tárgy *</label>
+          <input id="c_subject" required maxlength="120" placeholder="pl. Hibabejelentés / Kérdés">
+        </div>
+        <div class="field">
+          <label for="c_message">Üzenet *</label>
+          <textarea id="c_message" rows="5" required maxlength="2000" placeholder="Írd le, miben segíthetek..."></textarea>
+        </div>
+        <input id="c_website" style="display:none" tabindex="-1" autocomplete="off">
+        <button type="submit" class="btn-primary">Üzenet elküldése</button>
+        <p id="contactStatus" class="muted" style="margin-top:10px;"></p>
+      </form>
+    </section>
+  </div>
+
+  {% if is_admin and messages %}
+  <section class="card" style="margin-top:10px;">
+    <h2 style="margin-top:0;">Beérkezett üzenetek (Admin nézet)</h2>
+    {% for m in messages %}
+      <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+        <strong>{{ m.subject }}</strong> – {{ m.name }} (<a href="mailto:{{ m.email }}">{{ m.email }}</a>)
+        <span class="muted" style="margin-left:8px;">{{ m.created_at }}</span>
+        <p style="margin:6px 0 0; white-space:pre-wrap;">{{ m.message }}</p>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <script>
+    document.getElementById("contactForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("contactStatus");
+      statusEl.textContent = "Küldés folyamatban...";
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("c_name").value,
+          email: document.getElementById("c_email").value,
+          subject: document.getElementById("c_subject").value,
+          message: document.getElementById("c_message").value,
+          website: document.getElementById("c_website").value
+        })
+      });
+      if (res.ok) {
+        e.target.reset();
+        statusEl.style.color = "#56d364";
+        statusEl.textContent = "Köszönöm, az üzeneted sikeresen megérkezett!";
+      } else {
+        const d = await res.json();
+        statusEl.style.color = "#ff7b72";
+        statusEl.textContent = d.detail || "Hiba történt a küldés során.";
+      }
+    });
+  </script>
+{% endblock %}

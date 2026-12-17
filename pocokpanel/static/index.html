@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocokPanel — Szerverkezelő</title>
+
+  <!-- Google Fonts: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'Consolas', 'monospace'],
+          },
+          colors: {
+            vscode: {
+              bg: '#1e1e1e',
+              sidebar: '#252526',
+              titlebar: '#323233',
+              tabbar: '#252526',
+              tabinactive: '#2d2d2d',
+              border: '#3c3c3c',
+              subtle: '#2b2b2b',
+              hover: '#2a2d2e',
+              active: '#37373d',
+              accent: '#007acc',
+              accentHover: '#1f8ad2',
+              text: '#cccccc',
+              bright: '#ffffff',
+              muted: '#858585',
+              success: '#23d18b',
+              warning: '#cca700',
+              danger: '#f14c4c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- xterm.js & kiegészítők CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-web-links@0.9.0/lib/xterm-addon-web-links.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background-color: #1e1e1e;
+      color: #cccccc;
+      user-select: none;
+    }
+    /* Egyedi VS Code görgetősáv */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #424242;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f4f4f;
+    }
+    .xterm-viewport::-webkit-scrollbar {
+      width: 10px;
+    }
+    .xterm {
+      padding: 6px 8px;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans text-[13px] bg-vscode-bg text-vscode-text antialiased">
+
+  <!-- FELSŐ CÍMSOR (Title Bar) -->
+  <header class="h-9 bg-vscode-titlebar border-b border-vscode-subtle flex items-center justify-between px-3 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <button
+        id="btn-toggle-sidebar"
+        title="Oldalsáv ki/be kapcsolása"
+        class="p-1 rounded hover:bg-vscode-active text-vscode-text hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded bg-vscode-accent text-white font-mono font-semibold text-xs">P</span>
+        <span class="font-semibold text-vscode-bright tracking-tight">PocokPanel</span>
+        <span class="text-[11px] text-vscode-muted font-mono bg-vscode-sidebar px-1.5 py-0.5 rounded border border-vscode-border">v0.1 BETA</span>
+      </div>
+    </div>
+
+    <div id="header-active-target" class="hidden sm:flex items-center gap-2 text-xs text-vscode-muted font-mono bg-vscode-sidebar/80 px-3 py-1 rounded border border-vscode-border/60">
+      <span class="w-2 h-2 rounded-full bg-vscode-muted" id="header-server-dot"></span>
+      <span id="header-server-label">Nincs kiválasztott szerver</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        id="btn-logout"
+        class="hidden items-center gap-1.5 px-2.5 py-1 rounded text-xs text-vscode-text hover:text-white hover:bg-vscode-active transition-colors"
+        title="Kijelentkezés a PocokPanelből"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span>Kilépés</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- FŐ MUNKATERÜLET -->
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+
+    <!-- BAL OLDALI SZERVERVÁLASZTÓ OLDALSÁV -->
+    <aside
+      id="sidebar"
+      class="w-64 bg-vscode-sidebar border-r border-vscode-subtle flex flex-col shrink-0 transition-all duration-150"
+    >
+      <div class="h-9 px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-vscode-muted border-b border-vscode-subtle">
+        <span>Szerverprofilok</span>
+        <button
+          id="btn-reload-servers"
+          title="servers.json újratöltése"
+          class="p-1 rounded hover:bg-vscode-active hover:text-white transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="server-list" class="flex-1 overflow-y-auto py-1.5 px-1.5 space-y-0.5">
+        <!-- JS tölti be a szervereket -->
+      </div>
+
+      <div class="p-2.5 border-t border-vscode-subtle text-[11px] text-vscode-muted flex items-center justify-between">
+        <span>Forrás: <code class="font-mono text-vscode-text">servers.json</code></span>
+        <span id="server-count-badge" class="font-mono bg-vscode-active px-1.5 py-0.5 rounded text-vscode-text">0</span>
+      </div>
+    </aside>
+
+    <!-- JOBB OLDALI MODULTERÜLET -->
+    <main class="flex-1 flex flex-col min-w-0 bg-vscode-bg">
+
+      <!-- FELSŐ MODUL FÜLSOR -->
+      <nav
+        id="module-tabs"
+        class="h-9 bg-vscode-tabbar border-b border-vscode-subtle flex items-center overflow-x-auto shrink-0 select-none"
+      >
+        <button
+          data-module="terminal"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-bg text-white border-t-2 border-t-vscode-accent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5 text-vscode-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" y1="19" x2="20" y2="19" />
+          </svg>
+          <span>Terminál</span>
+        </button>
+
+        <button
+          data-module="editor-sftp"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span>Szerkesztő &amp; SFTP</span>
+        </button>
+
+        <button
+          data-module="system"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" />
+            <line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" />
+          </svg>
+          <span>Rendszer</span>
+        </button>
+
+        <button
+          data-module="docker"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          </svg>
+          <span>Docker</span>
+        </button>
+
+        <button
+          data-module="network"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span>Hálózat</span>
+        </button>
+
+        <button
+          data-module="issues"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span>Hibagyűjtő / Audit</span>
+        </button>
+
+        <button
+          data-module="ai"
+          class="module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+          </svg>
+          <span>AI</span>
+        </button>
+      </nav>
+
+      <!-- MODUL NÉZETEK KONTÉNERE -->
+      <div class="flex-1 relative min-h-0 overflow-hidden">
+
+        <!-- 1. TERMINÁL MODUL (1. FÁZIS AKTÍV) -->
+        <section
+          id="module-view-terminal"
+          data-module-view="terminal"
+          class="h-full w-full flex flex-col"
+        >
+          <!-- Terminál munkamenet-eszköztár -->
+          <div class="h-8 bg-vscode-sidebar border-b border-vscode-subtle flex items-center justify-between px-2 shrink-0 gap-2">
+            <div id="terminal-session-tabs" class="flex items-center gap-1 overflow-x-auto py-1">
+              <!-- Dinamikus terminál munkamenet fülek -->
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                id="btn-new-terminal"
+                class="px-2 py-1 rounded text-xs flex items-center gap-1 bg-vscode-accent hover:bg-vscode-accentHover text-white transition-colors disabled:opacity-40"
+                title="Új SSH terminál indítása a kijelölt szerveren"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Új munkamenet</span>
+              </button>
+
+              <button
+                id="btn-reconnect-terminal"
+                class="px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-vscode-active text-vscode-text hover:text-white transition-colors"
+                title="Aktuális munkamenet újracsatlakoztatása"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
+                </svg>
+                <span class="hidden md:inline">Újracsatlakozás</span>
+              </button>
+
+              <button
+                id="btn-clear-terminal"
+                class="px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-vscode-active text-vscode-text hover:text-white transition-colors"
+                title="Terminál képernyő törlése"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                </svg>
+                <span class="hidden md:inline">Törlés</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- xterm.js példányok helye -->
+          <div id="terminal-stage" class="flex-1 relative bg-vscode-bg min-h-0 overflow-hidden">
+            <div
+              id="terminal-empty-state"
+              class="h-full w-full flex flex-col items-center justify-center text-vscode-muted gap-3 p-6 text-center"
+            >
+              <div class="w-12 h-12 rounded-lg bg-vscode-sidebar border border-vscode-border flex items-center justify-center text-vscode-accent">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-medium text-vscode-text">Nincs aktív SSH terminál</p>
+                <p class="text-xs text-vscode-muted mt-1">Válassz egy szervert a bal oldali listából az azonnali kapcsolódáshoz.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SZERKESZTŐ & SFTP MODUL KONTAINER (Előkészítve) -->
+        <section id="module-view-editor-sftp" data-module-view="editor-sftp" class="hidden h-full w-full items-center justify-center p-8">
+          <div class="max-w-md w-full bg-vscode-sidebar border border-vscode-border rounded-md p-6 text-center space-y-2">
+            <h2 class="text-sm font-semibold text-vscode-bright">Szerkesztő &amp; SFTP modul</h2>
+            <p class="text-xs text-vscode-muted leading-relaxed">
+              A modul fül és konténer előkészítve a következő fejlesztési fázishoz (<code class="font-mono text-vscode-text">routers/sftp.py</code> és <code class="font-mono text-vscode-text">static/js/sftp.js</code>).
+            </p>
+          </div>
+        </section>
+
+        <!-- 3. RENDSZER MODUL KONTAINER (Előkészítve) -->
+        <section id="module-view-system" data-module-view="system" class="hidden h-full w-full items-center justify-center p-8">
+          <div class="max-w-md w-full bg-vscode-sidebar border border-vscode-border rounded-md p-6 text-center space-y-2">
+            <h2 class="text-sm font-semibold text-vscode-bright">Rendszerdiagnosztika modul</h2>
+            <p class="text-xs text-vscode-muted leading-relaxed">
+              CPU, RAM, lemez és folyamatmonitorozó felület helye a következő fázisokhoz.
+            </p>
+          </div>
+        </section>
+
+        <!-- 4. DOCKER MODUL KONTAINER (Előkészítve) -->
+        <section id="module-view-docker" data-module-view="docker" class="hidden h-full w-full items-center justify-center p-8">
+          <div class="max-w-md w-full bg-vscode-sidebar border border-vscode-border rounded-md p-6 text-center space-y-2">
+            <h2 class="text-sm font-semibold text-vscode-bright">Docker konténerkezelő modul</h2>
+            <p class="text-xs text-vscode-muted leading-relaxed">
+              Konténerek, Compose stackek és élő logok kezelőfelülete a következő fázisokhoz.
+            </p>
+          </div>
+        </section>
+
+        <!-- 5. HÁLÓZAT MODUL KONTAINER (Előkészítve) -->
+        <section id="module-view-network" data-module-view="network" class="hidden h-full w-full items-center justify-center p-8">
+          <div class="max-w-md w-full bg-vscode-sidebar border border-vscode-border rounded-md p-6 text-center space-y-2">
+            <h2 class="text-sm font-semibold text-vscode-bright">Hálózat és Tűzfal modul</h2>
+            <p class="text-xs text-vscode-muted leading-relaxed">
+              Nyitott portok, interfészek és reverse proxy kezelőfelület helye a következő fázisokhoz.
+            </p>
+          </div>
+        </section>
+
+        <!-- 6. AI MODUL KONTAINER (Előkészítve) -->
+        <section id="module-view-ai" data-module-view="ai" class="hidden h-full w-full items-center justify-center p-8">
+          <div class="max-w-md w-full bg-vscode-sidebar border border-vscode-border rounded-md p-6 text-center space-y-2">
+            <h2 class="text-sm font-semibold text-vscode-bright">AI Asszisztens modul</h2>
+            <p class="text-xs text-vscode-muted leading-relaxed">
+              Kontextusérzékeny szerverüzemeltető és hibakereső AI asszisztens helye a következő fázisokhoz.
+            </p>
+          </div>
+        </section>
+
+        <!-- 7. BIZTONSÁGI & HIBAGYŰJTŐ MODUL KONTAINER -->
+        <section id="module-view-issues" data-module-view="issues" class="hidden h-full w-full flex-col overflow-hidden"></section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ALSÓ VS CODE ÁLLAPOTSÁV (Status Bar) -->
+  <footer
+    id="statusbar"
+    class="h-6 bg-vscode-accent text-white text-[11px] px-3 flex items-center justify-between shrink-0 font-mono"
+  >
+    <div class="flex items-center gap-4">
+      <span id="status-connection" class="flex items-center gap-1.5 font-sans font-medium">
+        <span class="w-2 h-2 rounded-full bg-white/80"></span>
+        <span>Készenlét</span>
+      </span>
+      <span id="status-server" class="hidden sm:inline opacity-90">—</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span id="status-latency" class="opacity-90">RTT: —</span>
+      <span id="status-dimensions" class="opacity-90">— × —</span>
+      <span class="opacity-90">UTF-8</span>
+    </div>
+  </footer>
+
+  <!-- HITELESÍTÉSI MODAL (HTTP-only cookie login) -->
+  <div
+    id="login-overlay"
+    class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4"
+  >
+    <div class="w-full max-w-sm bg-vscode-sidebar border border-vscode-border rounded-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-vscode-subtle flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-vscode-accent text-white font-mono font-bold text-sm">P</span>
+        <div>
+          <h1 class="text-sm font-semibold text-vscode-bright">PocokPanel Hitelesítés</h1>
+          <p class="text-[11px] text-vscode-muted">Add meg a <code class="font-mono">PANEL_PASSWORD</code> jelszót</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="p-5 space-y-4">
+        <div>
+          <label for="login-password" class="block text-xs text-vscode-text mb-1.5">Adminisztrátori jelszó</label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••••"
+            class="w-full px-3 py-2 rounded bg-vscode-bg border border-vscode-border text-vscode-bright text-sm focus:outline-none focus:border-vscode-accent font-mono"
+          />
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-vscode-danger bg-vscode-danger/10 border border-vscode-danger/30 rounded px-3 py-2"></div>
+
+        <button
+          id="login-submit"
+          type="submit"
+          class="w-full py-2 px-4 rounded bg-vscode-accent hover:bg-vscode-accentHover text-white text-xs font-semibold transition-colors"
+        >
+          Belépés
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FŐ SHELL ÉS MODULOK BETÖLTÉSE -->
+  <script type="module">
+    import { initTerminalModule } from '/static/js/terminal.js';
+    import { initEditorModule } from '/static/js/editor.js';
+    import { initStatsModule } from '/static/js/stats.js';
+    import { initDockerModule } from '/static/js/docker.js';
+    import { initNetworkModule } from '/static/js/network.js';
+    import { initAiModule } from '/static/js/ai.js';
+    import { initIssuesModule } from '/static/js/issues.js';
+
+    const state = {
+      authenticated: false,
+      servers: [],
+      selectedServerId: null,
+      activeModule: 'terminal',
+    };
+
+    const els = {
+      sidebar: document.getElementById('sidebar'),
+      btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
+      btnReloadServers: document.getElementById('btn-reload-servers'),
+      btnLogout: document.getElementById('btn-logout'),
+      serverList: document.getElementById('server-list'),
+      serverCountBadge: document.getElementById('server-count-badge'),
+      headerServerDot: document.getElementById('header-server-dot'),
+      headerServerLabel: document.getElementById('header-server-label'),
+      moduleTabBtns: document.querySelectorAll('.module-tab-btn'),
+      moduleViews: document.querySelectorAll('[data-module-view]'),
+      loginOverlay: document.getElementById('login-overlay'),
+      loginForm: document.getElementById('login-form'),
+      loginPassword: document.getElementById('login-password'),
+      loginError: document.getElementById('login-error'),
+      loginSubmit: document.getElementById('login-submit'),
+      statusConnection: document.getElementById('status-connection'),
+      statusServer: document.getElementById('status-server'),
+      statusLatency: document.getElementById('status-latency'),
+      statusDimensions: document.getElementById('status-dimensions'),
+    };
+
+    function showLoginModal(errorMsg = '') {
+      state.authenticated = false;
+      els.btnLogout.classList.add('hidden');
+      els.btnLogout.classList.remove('flex');
+      els.loginOverlay.classList.remove('hidden');
+      els.loginOverlay.classList.add('flex');
+      if (errorMsg) {
+        els.loginError.textContent = errorMsg;
+        els.loginError.classList.remove('hidden');
+      } else {
+        els.loginError.classList.add('hidden');
+      }
+      setTimeout(() => els.loginPassword.focus(), 50);
+    }
+
+    function hideLoginModal() {
+      els.loginOverlay.classList.add('hidden');
+      els.loginOverlay.classList.remove('flex');
+      els.loginPassword.value = '';
+      els.loginError.classList.add('hidden');
+      els.btnLogout.classList.remove('hidden');
+      els.btnLogout.classList.add('flex');
+    }
+
+    function renderServerList() {
+      els.serverCountBadge.textContent = String(state.servers.length);
+      els.serverList.innerHTML = '';
+
+      if (state.servers.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'px-3 py-4 text-xs text-vscode-muted text-center';
+        empty.textContent = 'Nincs szerverprofil a servers.json fájlban.';
+        els.serverList.appendChild(empty);
+        return;
+      }
+
+      for (const srv of state.servers) {
+        const isSelected = srv.id === state.selectedServerId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = [
+          'w-full text-left px-2.5 py-2 rounded flex items-center justify-between gap-2 transition-colors group',
+          isSelected
+            ? 'bg-vscode-active text-white border-l-2 border-vscode-accent'
+            : 'text-vscode-text hover:bg-vscode-hover border-l-2 border-transparent',
+        ].join(' ');
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0 flex-1';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'flex items-center gap-2';
+
+        const dot = document.createElement('span');
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${
+          srv.connected ? 'bg-vscode-success' : 'bg-vscode-muted/60'
+        }`;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'font-medium text-xs truncate';
+        nameSpan.textContent = srv.name;
+
+        titleRow.appendChild(dot);
+        titleRow.appendChild(nameSpan);
+
+        const subRow = document.createElement('div');
+        subRow.className = 'text-[11px] text-vscode-muted font-mono truncate pl-4 mt-0.5';
+        subRow.textContent = `${srv.user}@${srv.host}:${srv.port}`;
+
+        left.appendChild(titleRow);
+        left.appendChild(subRow);
+        btn.appendChild(left);
+
+        btn.addEventListener('click', () => selectServer(srv.id, true));
+        els.serverList.appendChild(btn);
+      }
+    }
+
+    function selectServer(serverId, userInitiated = false) {
+      const server = state.servers.find((s) => s.id === serverId);
+      if (!server) return;
+
+      state.selectedServerId = server.id;
+      renderServerList();
+
+      els.headerServerLabel.textContent = `${server.name} (${server.user}@${server.host}:${server.port})`;
+      els.headerServerDot.className = `w-2 h-2 rounded-full ${
+        server.connected ? 'bg-vscode-success' : 'bg-vscode-accent'
+      }`;
+      els.statusServer.textContent = `${server.user}@${server.host}:${server.port}`;
+
+      window.dispatchEvent(
+        new CustomEvent('pocok:server-selected', {
+          detail: { server, userInitiated },
+        })
+      );
+    }
+
+function switchModule(moduleId) {
+      if (moduleId === 'ai') {
+        window.dispatchEvent(new CustomEvent('pocok:toggle-ai'));
+        return;
+      }
+      state.activeModule = moduleId;
+
+      els.moduleTabBtns.forEach((btn) => {
+        const isTarget = btn.dataset.module === moduleId;
+        btn.className = isTarget
+          ? 'module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-bg text-white border-t-2 border-t-vscode-accent shrink-0'
+          : 'module-tab-btn h-full px-4 flex items-center gap-2 text-xs font-medium border-r border-vscode-subtle bg-vscode-tabinactive text-vscode-muted hover:text-vscode-text border-t-2 border-t-transparent shrink-0';
+      });
+
+      els.moduleViews.forEach((view) => {
+        const isTarget = view.dataset.moduleView === moduleId;
+        if (isTarget) {
+          view.classList.remove('hidden');
+          view.classList.add('flex');
+        } else {
+          view.classList.add('hidden');
+          view.classList.remove('flex');
+        }
+      });
+
+      window.dispatchEvent(
+        new CustomEvent('pocok:module-activated', { detail: { moduleId } })
+      );
+    }
+
+    async function loadServers(reloadFromDisk = false) {
+      try {
+        const endpoint = reloadFromDisk ? '/api/servers/reload' : '/api/servers';
+        const method = reloadFromDisk ? 'POST' : 'GET';
+        const res = await fetch(endpoint, { method });
+
+        if (res.status === 401) {
+          showLoginModal();
+          return;
+        }
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Szerverlista lekérése sikertelen.');
+        }
+
+        state.servers = await res.json();
+        renderServerList();
+
+        if (state.servers.length > 0) {
+          const stillExists = state.servers.some((s) => s.id === state.selectedServerId);
+          if (!stillExists) {
+            selectServer(state.servers[0].id, false);
+          } else {
+            renderServerList();
+          }
+        }
+      } catch (err) {
+        console.error('Szerverprofil betöltési hiba:', err);
+      }
+    }
+
+    async function checkAuthAndBoot() {
+      try {
+        const res = await fetch('/api/auth/status');
+        const data = await res.json();
+        if (!data.configured) {
+          showLoginModal('A backend szerveren nincs beállítva a PANEL_PASSWORD (.env)!');
+          return;
+        }
+        if (data.authenticated) {
+          state.authenticated = true;
+          hideLoginModal();
+          await loadServers(false);
+        } else {
+          showLoginModal();
+        }
+      } catch (err) {
+        showLoginModal('Nem sikerült elérni a PocokPanel backendet.');
+      }
+    }
+
+    // Eseménykezelők
+    els.btnToggleSidebar.addEventListener('click', () => {
+      els.sidebar.classList.toggle('hidden');
+      window.dispatchEvent(new CustomEvent('pocok:layout-resized'));
+    });
+
+    els.btnReloadServers.addEventListener('click', () => loadServers(true));
+
+    els.moduleTabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchModule(btn.dataset.module));
+    });
+
+    els.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      els.loginError.classList.add('hidden');
+      els.loginSubmit.disabled = true;
+      els.loginSubmit.textContent = 'Hitelesítés...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: els.loginPassword.value }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          els.loginError.textContent = data.detail || 'Sikertelen bejelentkezés.';
+          els.loginError.classList.remove('hidden');
+          return;
+        }
+
+        state.authenticated = true;
+        hideLoginModal();
+        await loadServers(false);
+      } catch (err) {
+        els.loginError.textContent = 'Hálózati hiba történt a belépés során.';
+        els.loginError.classList.remove('hidden');
+      } finally {
+        els.loginSubmit.disabled = false;
+        els.loginSubmit.textContent = 'Belépés';
+      }
+    });
+
+    els.btnLogout.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      window.dispatchEvent(new CustomEvent('pocok:logged-out'));
+      state.servers = [];
+      state.selectedServerId = null;
+      renderServerList();
+      showLoginModal();
+    });
+
+    // Állapotsáv frissítése a modulok felől
+    window.addEventListener('pocok:status-update', (e) => {
+      const { statusText, statusColor, cols, rows, latencyMs, serverId, connected } = e.detail || {};
+
+      if (statusText) {
+        const dotColor =
+          statusColor === 'green'
+            ? 'bg-vscode-success'
+            : statusColor === 'yellow'
+            ? 'bg-vscode-warning'
+            : statusColor === 'red'
+            ? 'bg-vscode-danger'
+            : 'bg-white/80';
+
+        els.statusConnection.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${statusText}</span>`;
+      }
+
+      if (cols && rows) {
+        els.statusDimensions.textContent = `${cols} × ${rows}`;
+      }
+
+      if (typeof latencyMs === 'number') {
+        els.statusLatency.textContent = `RTT: ${latencyMs} ms`;
+      } else if (latencyMs === null) {
+        els.statusLatency.textContent = 'RTT: —';
+      }
+
+      if (serverId && typeof connected === 'boolean') {
+        const target = state.servers.find((s) => s.id === serverId);
+        if (target && target.connected !== connected) {
+          target.connected = connected;
+          renderServerList();
+        }
+      }
+    });
+
+    window.addEventListener('pocok:unauthorized', () => {
+      showLoginModal('A munkamenet lejárt, kérlek jelentkezz be újra.');
+    });
+// Terminál modul inicializálása a boot előtt, hogy minden eseményt elkapjon
+    initTerminalModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      isModuleActive: () => state.activeModule === 'terminal',
+    });
+
+    // Szerkesztő & SFTP modul inicializálása
+    initEditorModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      isModuleActive: () => state.activeModule === 'editor-sftp',
+    });
+// Rendszer monitorozó modul inicializálása
+    initStatsModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      isModuleActive: () => state.activeModule === 'system',
+    });
+// Docker vezérlő modul inicializálása
+    initDockerModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      isModuleActive: () => state.activeModule === 'docker',
+    });
+
+// Hálózat és Tűzfal modul inicializálása
+    initNetworkModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      isModuleActive: () => state.activeModule === 'network',
+    });
+
+// Gemini AI Asszisztens oldalsáv inicializálása
+    initAiModule({
+      getSelectedServer: () => state.servers.find((s) => s.id === state.selectedServerId) || null,
+      getActiveModule: () => state.activeModule,
+    });
+
+// Biztonsági & Hibagyűjtő (Audit) modul inicializálása
+    initIssuesModule({
+      isModuleActive: () => state.activeModule === 'issues',
+    });
+
+    checkAuthAndBoot();
+  </script>
+</body>
+</html>

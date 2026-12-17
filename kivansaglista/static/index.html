@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pocok Média – Kívánságlista</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b23;
+      --border: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #949ba8;
+      --accent: #00a4dc;
+      --accent-hover: #0088b8;
+      --success: #2ea043;
+      --danger: #da3633;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    a.back-btn {
+      color: var(--muted); text-decoration: none; font-size: 0.9rem;
+      padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+    }
+    a.back-btn:hover { color: var(--text); border-color: var(--muted); }
+    button {
+      cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px;
+      font-size: 0.9rem; font-weight: 500; transition: 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .btn-success { background: var(--success); color: #fff; padding: 6px 10px; font-size: 0.82rem; }
+    .btn-danger { background: rgba(218,54,51,0.15); color: #ff7b72; border: 1px solid rgba(218,54,51,0.4); padding: 6px 10px; font-size: 0.82rem; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; margin-bottom: 24px;
+    }
+    .card h2 { margin-top: 0; font-size: 1.15rem; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.85rem; color: var(--muted); }
+    input, select {
+      background: #0d0f14; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 11px; border-radius: 6px; font-size: 0.95rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .hp-field { display: none !important; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    }
+    .badge-Film { background: rgba(0, 164, 220, 0.18); color: #58c7f3; }
+    .badge-Sorozat { background: rgba(163, 113, 247, 0.18); color: #c297ff; }
+    .badge-Játék { background: rgba(46, 160, 67, 0.18); color: #56d364; }
+
+    .req-list { display: flex; flex-direction: column; gap: 10px; }
+    .req-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 14px; background: #13161d; border: 1px solid var(--border);
+      border-radius: 8px; flex-wrap: wrap;
+    }
+    .req-main { flex: 1; min-width: 240px; }
+    .req-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .req-title { font-weight: 600; font-size: 1rem; }
+    .req-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .req-note { font-size: 0.84rem; color: #7ee787; margin-top: 4px; }
+
+    /* Teljesített sorok áthúzása */
+    .req-item.completed { opacity: 0.72; border-style: dashed; }
+    .req-item.completed .req-title,
+    .req-item.completed .req-details-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .link-btn {
+      display: inline-block; text-decoration: none; background: rgba(0, 164, 220, 0.16);
+      color: #58c7f3; border: 1px solid rgba(0, 164, 220, 0.4);
+      padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500;
+    }
+    .link-btn:hover { background: var(--accent); color: #fff; }
+    .actions-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #212634;
+      border: 1px solid var(--accent); color: var(--text); padding: 12px 16px;
+      border-radius: 8px; display: none; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 20px; width: 100%; max-width: 440px;
+    }
+    .modal h3 { margin-top: 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .empty { color: var(--muted); font-size: 0.9rem; font-style: italic; }
+  </style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7173683834369658" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 Pocok Média – Kívánságlista</h1>
+      <div class="header-actions">
+        <a href="/" class="back-btn">← Jellyfin</a><a href="/hirek/" class="back-btn">🚀 Hírek</a>
+        <button id="adminBtn" class="btn-ghost">Admin belépés</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Új kérés beküldése (belépés nélkül)</h2>
+      <form id="reqForm" class="form-grid">
+        <div class="field">
+          <label for="requester_name">Neved / Beceneved *</label>
+          <input id="requester_name" required maxlength="60" placeholder="pl. Bence">
+        </div>
+        <div class="field">
+          <label for="category">Kategória *</label>
+          <select id="category">
+            <option value="Film">Film</option>
+            <option value="Sorozat">Sorozat</option>
+            <option value="Játék">Játék</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="title">Cím *</label>
+          <input id="title" required maxlength="150" placeholder="pl. Dűne: Második rész">
+        </div>
+        <div class="field">
+          <label id="detailsLabel" for="details">Részletek (évszám, szinkron/felirat)</label>
+          <input id="details" maxlength="250" placeholder="pl. 2024, magyar szinkron">
+        </div>
+        <div class="field full">
+          <label for="email">Email-cím (opcionális – csak én látom, ha szeretnél értesítést)</label>
+          <input id="email" type="email" maxlength="120" placeholder="nev@pelda.hu">
+        </div>
+        <div class="hp-field">
+          <input id="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn-primary">Kérés elküldése</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>⏳ Függőben lévő kérések (<span id="pendingCount">0</span>)</h2>
+      <div id="pendingList" class="req-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>✅ Teljesített kérések (<span id="completedCount">0</span>)</h2>
+      <div id="completedList" class="req-list"></div>
+    </section>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Admin belépés</h3>
+      <div class="field">
+        <label for="adminPass">Jelszó</label>
+        <input id="adminPass" type="password" placeholder="Admin jelszó">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModals()">Mégse</button>
+        <button type="button" class="btn-primary" onclick="doLogin()">Belépés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teljesítés Modal -->
+  <div id="completeModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Kérés teljesítése</h3>
+      <p id="completeTargetTitle" style="color: var(--muted); font-size: 0.9rem;"></p>
+      <div class="field" style="margin-bottom: 10px;">
+        <label for="fulfillLink">Csatolt link (Jellyfin URL vagy letöltési link) *</label>
+        <input id="fulfillLink" type="url" placeholder="https://media.pocok.tech/web/index.html#!/details?id=...">
+      </div>
+      <div class="field">
+        <label for="adminNote">Megjegyzés (opcionális)</label>
+        <input id="adminNote" maxlength="250" placeholder="pl. Fent van 1080p szinkronnal">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModals()">Mégse</button>
+        <button type="button" class="btn-success" onclick="submitComplete()">Mentés és áthúzás</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let isAdmin = false;
+    let activeCompleteId = null;
+
+    const categoryEl = document.getElementById("category");
+    const detailsLabel = document.getElementById("detailsLabel");
+    const detailsInput = document.getElementById("details");
+
+    categoryEl.addEventListener("change", () => {
+      if (categoryEl.value === "Sorozat") {
+        detailsLabel.textContent = "Évad / Epizód / Nyelv";
+        detailsInput.placeholder = "pl. 1-3. évad, magyar szinkron";
+      } else if (categoryEl.value === "Játék") {
+        detailsLabel.textContent = "Platform / Verzió";
+        detailsInput.placeholder = "pl. PC, legújabb patch / DLC-kkel";
+      } else {
+        detailsLabel.textContent = "Részletek (évszám, szinkron/felirat)";
+        detailsInput.placeholder = "pl. 2024, magyar szinkron";
+      }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3500);
+    }
+
+    function closeModals() {
+      document.getElementById("loginModal").style.display = "none";
+      document.getElementById("completeModal").style.display = "none";
+      activeCompleteId = null;
+    }
+
+    document.getElementById("adminBtn").addEventListener("click", async () => {
+      if (isAdmin) {
+        await fetch("/api/auth/logout", { method: "POST" });
+        showToast("Kijelentkezve.");
+        loadRequests();
+      } else {
+        document.getElementById("adminPass").value = "";
+        document.getElementById("loginModal").style.display = "flex";
+        document.getElementById("adminPass").focus();
+      }
+    });
+
+    document.getElementById("adminPass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLogin();
+    });
+
+    async function doLogin() {
+      const password = document.getElementById("adminPass").value;
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (res.ok) {
+        closeModals();
+        showToast("Sikeres admin belépés!");
+        loadRequests();
+      } else {
+        showToast("Hibás admin jelszó!");
+      }
+    }
+
+    document.getElementById("reqForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        requester_name: document.getElementById("requester_name").value,
+        category: document.getElementById("category").value,
+        title: document.getElementById("title").value,
+        details: document.getElementById("details").value,
+        email: document.getElementById("email").value,
+        website: document.getElementById("website").value
+      };
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("title").value = "";
+        document.getElementById("details").value = "";
+        showToast("Kérés rögzítve!");
+        loadRequests();
+      } else {
+        showToast(data.detail || "Hiba történt.");
+      }
+    });
+
+    function openCompleteModal(id, title) {
+      activeCompleteId = id;
+      document.getElementById("completeTargetTitle").textContent = title;
+      document.getElementById("fulfillLink").value = "";
+      document.getElementById("adminNote").value = "";
+      document.getElementById("completeModal").style.display = "flex";
+      document.getElementById("fulfillLink").focus();
+    }
+
+    async function submitComplete() {
+      if (!activeCompleteId) return;
+      const payload = {
+        fulfill_link: document.getElementById("fulfillLink").value,
+        admin_note: document.getElementById("adminNote").value
+      };
+      const res = await fetch(`/api/requests/${activeCompleteId}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        closeModals();
+        showToast("Teljesítve és áthúzva!");
+        loadRequests();
+      } else {
+        showToast(data.detail || "Hiba a mentéskor.");
+      }
+    }
+
+    async function reopenRequest(id) {
+      const res = await fetch(`/api/requests/${id}/reopen`, { method: "POST" });
+      if (res.ok) {
+        showToast("Visszaállítva függőbe.");
+        loadRequests();
+      }
+    }
+
+    async function deleteRequest(id) {
+      if (!confirm("Biztosan törlöd ezt a kérést?")) return;
+      const res = await fetch(`/api/requests/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Törölve.");
+        loadRequests();
+      }
+    }
+
+    function renderItem(item) {
+      const div = document.createElement("div");
+      div.className = "req-item" + (item.status === "completed" ? " completed" : "");
+
+      const main = document.createElement("div");
+      main.className = "req-main";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "req-title-row";
+
+      const badge = document.createElement("span");
+      badge.className = `badge badge-${item.category}`;
+      badge.textContent = item.category;
+      titleRow.appendChild(badge);
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "req-title";
+      titleSpan.textContent = item.title;
+      titleRow.appendChild(titleSpan);
+
+      if (item.details) {
+        const detSpan = document.createElement("span");
+        detSpan.className = "req-details-text";
+        detSpan.style.color = "var(--muted)";
+        detSpan.style.fontSize = "0.9rem";
+        detSpan.textContent = `(${item.details})`;
+        titleRow.appendChild(detSpan);
+      }
+
+      main.appendChild(titleRow);
+
+      const meta = document.createElement("div");
+      meta.className = "req-meta";
+      let metaText = `Kérte: ${item.requester_name} • ${item.created_at}`;
+      if (item.completed_at) metaText += ` • Teljesítve: ${item.completed_at}`;
+      if (isAdmin && item.email) metaText += ` • Email: ${item.email}`;
+      meta.textContent = metaText;
+      main.appendChild(meta);
+
+      if (item.admin_note) {
+        const note = document.createElement("div");
+        note.className = "req-note";
+        note.textContent = `Megjegyzés: ${item.admin_note}`;
+        main.appendChild(note);
+      }
+
+      div.appendChild(main);
+
+      const actions = document.createElement("div");
+      actions.className = "actions-row";
+
+      if (item.status === "completed" && item.fulfill_link) {
+        const a = document.createElement("a");
+        a.className = "link-btn";
+        a.href = item.fulfill_link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Megnyitás ↗";
+        actions.appendChild(a);
+      }
+
+      if (isAdmin) {
+        if (item.status === "pending") {
+          const compBtn = document.createElement("button");
+          compBtn.className = "btn-success";
+          compBtn.textContent = "Teljesítés";
+          compBtn.onclick = () => openCompleteModal(item.id, item.title);
+          actions.appendChild(compBtn);
+        } else {
+          const reBtn = document.createElement("button");
+          reBtn.className = "btn-ghost";
+          reBtn.style.padding = "6px 10px";
+          reBtn.style.fontSize = "0.82rem";
+          reBtn.textContent = "Visszaállít";
+          reBtn.onclick = () => reopenRequest(item.id);
+          actions.appendChild(reBtn);
+        }
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "Törlés";
+        delBtn.onclick = () => deleteRequest(item.id);
+        actions.appendChild(delBtn);
+      }
+
+      div.appendChild(actions);
+      return div;
+    }
+
+    async function loadRequests() {
+      const res = await fetch("/api/requests");
+      const data = await res.json();
+      isAdmin = data.is_admin;
+      document.getElementById("adminBtn").textContent = isAdmin ? "Kilépés (Admin)" : "Admin belépés";
+
+      const pending = data.items.filter(i => i.status === "pending");
+      const completed = data.items.filter(i => i.status === "completed");
+
+      document.getElementById("pendingCount").textContent = pending.length;
+      document.getElementById("completedCount").textContent = completed.length;
+
+      const pList = document.getElementById("pendingList");
+      const cList = document.getElementById("completedList");
+      pList.innerHTML = "";
+      cList.innerHTML = "";
+
+      if (pending.length === 0) {
+        pList.innerHTML = '<div class="empty">Nincs függőben lévő kérés.</div>';
+      } else {
+        pending.forEach(i => pList.appendChild(renderItem(i)));
+      }
+
+      if (completed.length === 0) {
+        cList.innerHTML = '<div class="empty">Még nincs teljesített kérés.</div>';
+      } else {
+        completed.forEach(i => cList.appendChild(renderItem(i)));
+      }
+    }
+
+    loadRequests();
+  </script>
+</body>
+</html>

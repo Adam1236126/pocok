@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pocok Média – Fejlesztői hírek & Release Notes</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b23;
+      --border: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #949ba8;
+      --accent: #00a4dc;
+      --accent-hover: #0088b8;
+      --danger: #da3633;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    a.nav-btn, button {
+      cursor: pointer; border-radius: 6px; padding: 7px 13px;
+      font-size: 0.88rem; font-weight: 500; text-decoration: none; transition: 0.15s;
+    }
+    a.nav-btn { color: var(--muted); border: 1px solid var(--border); background: transparent; }
+    a.nav-btn:hover { color: var(--text); border-color: var(--muted); }
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .btn-danger { background: rgba(218,54,51,0.15); color: #ff7b72; border: 1px solid rgba(218,54,51,0.4); padding: 4px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; margin-bottom: 20px;
+    }
+    .form-grid { display: grid; grid-template-columns: 140px 180px 1fr; gap: 10px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.84rem; color: var(--muted); }
+    input, select, textarea {
+      background: #0d0f14; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 11px; border-radius: 6px; font-size: 0.94rem; font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .post-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .post-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .version-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #0d0f14; border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 6px; font-size: 0.82rem; color: #79c0ff;
+    }
+    .badge {
+      padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+    }
+    .tag-Újdonság { background: rgba(46, 160, 67, 0.18); color: #56d364; }
+    .tag-Fejlesztés { background: rgba(0, 164, 220, 0.18); color: #58c7f3; }
+    .tag-Javítás { background: rgba(210, 153, 34, 0.18); color: #e3b341; }
+    .tag-Karbantartás { background: rgba(218, 54, 51, 0.18); color: #ff7b72; }
+
+    .post-title { font-size: 1.15rem; font-weight: 600; margin: 0; }
+    .post-date { font-size: 0.82rem; color: var(--muted); }
+    .post-content { white-space: pre-wrap; color: #d0d5df; font-size: 0.95rem; margin: 0; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 20px; width: 100%; max-width: 400px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #212634;
+      border: 1px solid var(--accent); color: var(--text); padding: 11px 16px;
+      border-radius: 8px; display: none; z-index: 100;
+    }
+    .empty { color: var(--muted); font-style: italic; text-align: center; padding: 30px; }
+  </style>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7173683834369658" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🚀 Fejlesztői hírek & Release Notes</h1>
+      <div class="nav-links">
+        <a href="/" class="nav-btn">Jellyfin</a>
+        <a href="/kivansag/" class="nav-btn">Kívánságlista</a>
+        <button id="adminBtn" class="btn-ghost">Admin belépés</button>
+      </div>
+    </header>
+
+    <section id="editorCard" class="card" style="display: none;">
+      <h2 style="margin-top:0; font-size:1.1rem;">Új bejegyzés / Release Note közzététele</h2>
+      <form id="newsForm" class="form-grid">
+        <div class="field">
+          <label for="version">Verzió (opc.)</label>
+          <input id="version" placeholder="pl. v1.2.0">
+        </div>
+        <div class="field">
+          <label for="tag">Típus</label>
+          <select id="tag">
+            <option value="Újdonság">Újdonság</option>
+            <option value="Fejlesztés">Fejlesztés</option>
+            <option value="Javítás">Javítás</option>
+            <option value="Karbantartás">Karbantartás</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="title">Cím *</label>
+          <input id="title" required placeholder="pl. Kívánságlista & Email értesítések">
+        </div>
+        <div class="field full">
+          <label for="content">Leírás / Változások (sortörések megmaradnak) *</label>
+          <textarea id="content" required placeholder="- Elindult a kívánságlista&#10;- Bekötve az automata email értesítő"></textarea>
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn-primary">Közzététel</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="newsList"></div>
+  </div>
+
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Admin belépés</h3>
+      <div class="field">
+        <label for="adminPass">Jelszó</label>
+        <input id="adminPass" type="password" placeholder="Admin jelszó">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Mégse</button>
+        <button type="button" class="btn-primary" onclick="doLogin()">Belépés</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let isAdmin = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3000);
+    }
+
+    function closeModal() {
+      document.getElementById("loginModal").style.display = "none";
+    }
+
+    document.getElementById("adminBtn").addEventListener("click", async () => {
+      if (isAdmin) {
+        await fetch("/api/auth/logout", { method: "POST" });
+        showToast("Kijelentkezve.");
+        loadNews();
+      } else {
+        document.getElementById("adminPass").value = "";
+        document.getElementById("loginModal").style.display = "flex";
+        document.getElementById("adminPass").focus();
+      }
+    });
+
+    document.getElementById("adminPass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLogin();
+    });
+
+    async function doLogin() {
+      const password = document.getElementById("adminPass").value;
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (res.ok) {
+        closeModal();
+        showToast("Sikeres belépés!");
+        loadNews();
+      } else {
+        showToast("Hibás jelszó!");
+      }
+    }
+
+    document.getElementById("newsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        version: document.getElementById("version").value,
+        tag: document.getElementById("tag").value,
+        title: document.getElementById("title").value,
+        content: document.getElementById("content").value
+      };
+      const res = await fetch("/api/news", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById("version").value = "";
+        document.getElementById("title").value = "";
+        document.getElementById("content").value = "";
+        showToast("Bejegyzés közzétéve!");
+        loadNews();
+      } else {
+        showToast("Hiba a mentéskor.");
+      }
+    });
+
+    async function deleteNews(id) {
+      if (!confirm("Biztosan törlöd ezt a bejegyzést?")) return;
+      const res = await fetch(`/api/news/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        showToast("Törölve.");
+        loadNews();
+      }
+    }
+
+    async function loadNews() {
+      const res = await fetch("/api/news");
+      const data = await res.json();
+      isAdmin = data.is_admin;
+
+      document.getElementById("adminBtn").textContent = isAdmin ? "Kilépés (Admin)" : "Admin belépés";
+      document.getElementById("editorCard").style.display = isAdmin ? "block" : "none";
+
+      const list = document.getElementById("newsList");
+      list.innerHTML = "";
+
+      if (!data.items.length) {
+        list.innerHTML = '<div class="card empty">Még nincsenek közzétett hírek vagy frissítések.</div>';
+        return;
+      }
+
+      data.items.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const header = document.createElement("div");
+        header.className = "post-header";
+
+        const left = document.createElement("div");
+        left.className = "post-title-group";
+
+        if (item.version) {
+          const ver = document.createElement("span");
+          ver.className = "version-pill";
+          ver.textContent = item.version;
+          left.appendChild(ver);
+        }
+
+        const badge = document.createElement("span");
+        badge.className = `badge tag-${item.tag}`;
+        badge.textContent = item.tag;
+        left.appendChild(badge);
+
+        const title = document.createElement("h2");
+        title.className = "post-title";
+        title.textContent = item.title;
+        left.appendChild(title);
+
+        header.appendChild(left);
+
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "10px";
+
+        const date = document.createElement("span");
+        date.className = "post-date";
+        date.textContent = item.created_at;
+        right.appendChild(date);
+
+        if (isAdmin) {
+          const del = document.createElement("button");
+          del.className = "btn-danger";
+          del.textContent = "Törlés";
+          del.onclick = () => deleteNews(item.id);
+          right.appendChild(del);
+        }
+
+        header.appendChild(right);
+        card.appendChild(header);
+
+        const body = document.createElement("p");
+        body.className = "post-content";
+        body.textContent = item.content;
+        card.appendChild(body);
+
+        list.appendChild(card);
+      });
+    }
+
+    loadNews();
+  </script>
+</body>
+</html>

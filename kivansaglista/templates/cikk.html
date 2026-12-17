@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} – Pocok Tech & Média{% endblock %}
+{% block description %}{{ article.summary }}{% endblock %}
+{% block content %}
+  <div style="margin-bottom:16px;">
+    <a href="/ajanlok/" class="muted">← Vissza az összes ajánlóhoz</a>
+  </div>
+  <article class="card" style="padding: 28px;">
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+      <span class="badge badge-{{ article.category }}">{{ article.category }}</span>
+      <span style="color:#e3b341; font-weight:600;">★ {{ article.rating }}</span>
+      <span class="muted">• Közzétéve: {{ article.created_at }}</span>
+    </div>
+    <h1 style="margin:0 0 16px; font-size:1.75rem;">{{ article.title }}</h1>
+    <p style="font-size:1.05rem; color:#b8c0ce; border-left:3px solid var(--accent); padding-left:14px; margin-bottom:24px;">
+      {{ article.summary }}
+    </p>
+    <div style="white-space: pre-wrap; font-size:1rem; color:#dce0e8;">{{ article.content }}</div>
+
+    {% if is_admin %}
+    <div style="margin-top:28px; padding-top:16px; border-top:1px solid var(--border);">
+      <button class="btn-danger" onclick="deleteArticle({{ article.id }})">Cikk törlése (Admin)</button>
+    </div>
+    <script>
+      async function deleteArticle(id) {
+        if (!confirm("Biztosan törlöd ezt a cikket?")) return;
+        const res = await fetch("/api/articles/" + id, { method: "DELETE" });
+        if (res.ok) location.href = "/ajanlok/";
+      }
+    </script>
+    {% endif %}
+  </article>
+{% endblock %}

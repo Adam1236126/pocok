@@ -1,0 +1,10 @@
+{
+  "name": "PocokCore AI",
+  "description": "Személyes AI Agent parancsnoki központ tömegnöveléshez, naptárhoz és szerverfelügyelethez.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

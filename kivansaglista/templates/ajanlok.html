@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Ajánlók és Kritikák – Pocok Tech & Média{% endblock %}
+{% block content %}
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+      <h1 style="margin:0;">🎬 Ajánlók, kritikák és tech cikkek</h1>
+      <p class="muted" style="margin:4px 0 0;">Részletes, saját tapasztalaton alapuló bemutatók filmekről, sorozatokról, játékokról és otthoni szerverekről.</p>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <a href="/ajanlok/" class="btn btn-ghost" style="padding:6px 11px; font-size:0.84rem;">Összes</a>
+      <a href="/ajanlok/?cat=Film" class="btn btn-ghost" style="padding:6px 11px; font-size:0.84rem;">Film</a>
+      <a href="/ajanlok/?cat=Sorozat" class="btn btn-ghost" style="padding:6px 11px; font-size:0.84rem;">Sorozat</a>
+      <a href="/ajanlok/?cat=Játék" class="btn btn-ghost" style="padding:6px 11px; font-size:0.84rem;">Játék</a>
+      <a href="/ajanlok/?cat=Tech" class="btn btn-ghost" style="padding:6px 11px; font-size:0.84rem;">Tech</a>
+    </div>
+  </div>
+
+  {% if is_admin %}
+  <section class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Új ajánló / cikk publikálása (Admin)</h2>
+    <form id="articleForm">
+      <div class="grid-2">
+        <div class="field">
+          <label>Cím *</label>
+          <input id="a_title" required placeholder="pl. Dűne: Második rész – Kritika">
+        </div>
+        <div class="field">
+          <label>Kategória *</label>
+          <select id="a_category">
+            <option value="Film">Film</option>
+            <option value="Sorozat">Sorozat</option>
+            <option value="Játék">Játék</option>
+            <option value="Tech">Tech</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Értékelés (pl. 9/10 vagy Útmutató)</label>
+          <input id="a_rating" value="8.5/10">
+        </div>
+        <div class="field">
+          <label>Rövid összefoglaló (1-2 mondat) *</label>
+          <input id="a_summary" required placeholder="Miért érdemes megnézni vagy kipróbálni?">
+        </div>
+      </div>
+      <div class="field">
+        <label>Teljes cikk szövege (üres sor = új bekezdés) *</label>
+        <textarea id="a_content" rows="7" required></textarea>
+      </div>
+      <button type="submit" class="btn-primary">Cikk közzététele</button>
+    </form>
+  </section>
+  <script>
+    document.getElementById("articleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/articles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("a_title").value,
+          category: document.getElementById("a_category").value,
+          rating: document.getElementById("a_rating").value,
+          summary: document.getElementById("a_summary").value,
+          content: document.getElementById("a_content").value
+        })
+      });
+      if (res.ok) location.reload();
+      else alert("Hiba a mentéskor.");
+    });
+  </script>
+  {% endif %}
+
+  <div class="grid-2">
+    {% for a in articles %}
+    <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="badge badge-{{ a.category }}">{{ a.category }}</span>
+          <span style="font-weight:600; color:#e3b341; font-size:0.88rem;">★ {{ a.rating }}</span>
+        </div>
+        <h2 style="margin:0 0 8px; font-size:1.2rem;"><a href="/ajanlok/{{ a.slug }}" style="color:var(--text);">{{ a.title }}</a></h2>
+        <p class="muted" style="margin:0 0 16px;">{{ a.summary }}</p>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem; color:var(--muted);">
+        <span>{{ a.created_at }}</span>
+        <a href="/ajanlok/{{ a.slug }}">Teljes cikk elolvasása →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% endblock %}

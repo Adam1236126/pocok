@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Pocok Tech & Média – Ajánlók, Homelab és Hírek{% endblock %}
+{% block content %}
+  <section class="card" style="padding: 32px 26px;">
+    <h1 style="margin-top:0; font-size:1.9rem;">Üdv a Pocok Tech & Média portálon!</h1>
+    <p style="font-size:1.05rem; color:#c9ced9; max-width:740px;">
+      Önállóan üzemeltetett filmes, sorozatos és játékos ajánlóoldal, kiberbiztonsági és homelab jegyzetekkel, valamint a saját szerverinfrastruktúra fejlesztési naplójával.
+    </p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+      <a href="/ajanlok/" class="btn btn-primary">Ajánlók böngészése</a>
+      <a href="/kivansag/" class="btn btn-ghost">Kívánságlista</a>
+      <a href="https://media.pocok.tech/" class="btn btn-ghost" target="_blank" rel="noopener">Belépés a Médiatárba ↗</a>
+    </div>
+  </section>
+
+  <h2 style="margin: 28px 0 14px;">Legfrissebb ajánlók és cikkek</h2>
+  <div class="grid-3">
+    {% for a in articles %}
+    <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; margin-bottom:0;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="badge badge-{{ a.category }}">{{ a.category }}</span>
+          <span class="muted" style="font-size:0.8rem;">{{ a.rating }}</span>
+        </div>
+        <h3 style="margin:0 0 8px; font-size:1.1rem;"><a href="/ajanlok/{{ a.slug }}" style="color:var(--text);">{{ a.title }}</a></h3>
+        <p class="muted" style="margin:0 0 14px; font-size:0.9rem;">{{ a.summary }}</p>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:var(--muted);">
+        <span>{{ a.created_at }}</span>
+        <a href="/ajanlok/{{ a.slug }}">Tovább olvasom →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if news %}
+  <h2 style="margin: 32px 0 14px;">Legutóbbi fejlesztői hírek</h2>
+  <div class="card">
+    {% for n in news %}
+      <div style="padding: 10px 0; {% if not loop.last %}border-bottom: 1px solid var(--border);{% endif %}">
+        <strong>{% if n.version %}[{{ n.version }}] {% endif %}{{ n.title }}</strong>
+        <span class="muted" style="margin-left:8px; font-size:0.82rem;">{{ n.created_at }}</span>
+      </div>
+    {% endfor %}
+    <div style="margin-top:12px;"><a href="/hirek/">Összes frissítés megtekintése →</a></div>
+  </div>
+  {% endif %}
+{% endblock %}

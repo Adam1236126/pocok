@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Pocok Tech & Média{% endblock %}</title>
+  <meta name="description" content="{% block description %}Film-, sorozat- és játékajánlók, homelab leírások és fejlesztői hírek – Pocok Tech & Média.{% endblock %}">
+
+  <!-- Google AdSense: ha megvan a Publisher ID-d, vedd ki a kommentből és írd át a ca-pub-... részt -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7173683834369658" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b23;
+      --card-2: #13161d;
+      --border: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #949ba8;
+      --accent: #00a4dc;
+      --accent-hover: #0088b8;
+      --success: #2ea043;
+      --danger: #da3633;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: #58c7f3; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; flex: 1; }
+
+    /* Navigáció */
+    .topbar {
+      background: rgba(24, 27, 35, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 980px; margin: 0 auto; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none !important; display: flex; align-items: center; gap: 8px; }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .nav a {
+      color: var(--muted); padding: 6px 11px; border-radius: 6px; font-size: 0.9rem; font-weight: 500;
+      text-decoration: none; transition: 0.15s;
+    }
+    .nav a:hover, .nav a.active { color: var(--text); background: #222634; }
+    .nav a.nav-cta { background: var(--accent); color: #fff; }
+    .nav a.nav-cta:hover { background: var(--accent-hover); }
+
+    /* Kártyák és gombok */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 22px; margin-bottom: 20px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .badge {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    }
+    .badge-Film { background: rgba(0, 164, 220, 0.18); color: #58c7f3; }
+    .badge-Sorozat { background: rgba(163, 113, 247, 0.18); color: #c297ff; }
+    .badge-Játék { background: rgba(46, 160, 67, 0.18); color: #56d364; }
+    .badge-Tech { background: rgba(210, 153, 34, 0.18); color: #e3b341; }
+
+    button, .btn {
+      cursor: pointer; border: none; border-radius: 6px; padding: 9px 16px;
+      font-size: 0.92rem; font-weight: 500; display: inline-block; text-decoration: none !important; transition: 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--muted); }
+    .btn-danger { background: rgba(218,54,51,0.15); color: #ff7b72; border: 1px solid rgba(218,54,51,0.4); padding: 5px 10px; font-size: 0.82rem; }
+
+    input, select, textarea {
+      width: 100%; background: #0d0f14; border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 6px; font-size: 0.95rem; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    .field { margin-bottom: 14px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    /* Lábléc */
+    footer {
+      border-top: 1px solid var(--border); background: var(--card-2);
+      padding: 20px 16px; font-size: 0.86rem; color: var(--muted);
+    }
+    .footer-inner {
+      max-width: 980px; margin: 0 auto; display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; align-items: center;
+    }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+
+    /* Cookie sáv */
+    .cookie-banner {
+      position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 720px; margin: 0 auto;
+      background: #1c202b; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 18px; display: none; justify-content: space-between; align-items: center;
+      gap: 14px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5); flex-wrap: wrap;
+    }
+    .cookie-banner p { margin: 0; font-size: 0.86rem; color: var(--text); flex: 1; min-width: 240px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">⚡ Pocok Tech & Média</a>
+      <nav class="nav">
+        <a href="/" class="{% if active == 'home' %}active{% endif %}">Főoldal</a>
+        <a href="/ajanlok/" class="{% if active == 'ajanlok' %}active{% endif %}">Ajánlók</a>
+        <a href="/kivansag/" class="{% if active == 'kivansag' %}active{% endif %}">Kívánságlista</a>
+        <a href="/hirek/" class="{% if active == 'hirek' %}active{% endif %}">Hírek</a>
+        <a href="/rolam/" class="{% if active == 'rolam' %}active{% endif %}">Rólam</a>
+        <a href="/kapcsolat/" class="{% if active == 'kapcsolat' %}active{% endif %}">Kapcsolat</a>
+        <a href="https://media.pocok.tech/" class="nav-cta" target="_blank" rel="noopener">Médiatár ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>© 2026 Pocok Tech & Média (pocok.tech)</span>
+      <div class="footer-links">
+        <a href="/ajanlok/">Ajánlók</a>
+        <a href="/rolam/">Rólam</a>
+        <a href="/kapcsolat/">Kapcsolat</a>
+        <a href="/adatvedelem/">Adatvédelmi tájékoztató</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="cookieBanner" class="cookie-banner">
+    <p>Ez a weboldal sütiket (cookie-kat) használ a megfelelő működéshez, a munkamenetek kezeléséhez és a későbbi hirdetések megjelenítéséhez. Részletek az <a href="/adatvedelem/">Adatvédelmi tájékoztatóban</a>.</p>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-ghost" onclick="setCookieConsent('essential')" style="padding:7px 12px; font-size:0.84rem;">Csak szükségesek</button>
+      <button class="btn-primary" onclick="setCookieConsent('all')" style="padding:7px 12px; font-size:0.84rem;">Elfogadom</button>
+    </div>
+  </div>
+
+  <script>
+    if (!localStorage.getItem("pocok_cookie_consent")) {
+      document.getElementById("cookieBanner").style.display = "flex";
+    }
+    function setCookieConsent(level) {
+      localStorage.setItem("pocok_cookie_consent", level);
+      document.getElementById("cookieBanner").style.display = "none";
+    }
+  </script>
+</body>
+</html>
